@@ -60,6 +60,9 @@ class PmkidService():
     async def stream_results(self):
         while True:
             raw_data = await self.queue.get()
+            if raw_data is None:
+                self.queue.task_done()
+                break
             try:
                 msg_type = raw_data.get("type")
                 if msg_type == "pmkid":
