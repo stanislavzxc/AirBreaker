@@ -57,7 +57,7 @@ class PacketsBuilder():
             b"\x00\x0f\xac\x02"  # Group Cipher Suite: AES (CCMP)
             b"\x02\x00"          # Pairwise Cipher Suite Count (2 cipher)
             b"\x00\x0f\xac\x04"  # Cipher 1: AES (CCMP)
-            b"\x00\x0f\xac\x02"  # Cipher 2: TKIP (для совместимости)
+            b"\x00\x0f\xac\x02"  # Cipher 2: TKIP (for compatibility)
             b"\x01\x00"          # AKM Suite Count (1 check method)
             b"\x00\x0f\xac\x02"  # AKM Suite 1: PSK (common passwork / Pre-Shared Key)
             b"\x0c\x00"          # RSN Capabilities (CRITICAL: bit of support Pre-auth)
