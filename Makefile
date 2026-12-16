@@ -29,10 +29,10 @@ dev: lint test run_mongo
 	@printf "\033[1;36m AirBreaker was stopped successfully\033[0m\n"
 
 test:
-	./env/bin/python3 -m pytest
+	@./env/bin/python3 -m pytest
 
 lint:
-	./env/bin/ruff check --fix .
+	@./env/bin/ruff check --fix .
 
 build: run_mongo
 	@echo "Detected package manager command: $(INSTALL_CMD)"
