@@ -19,9 +19,14 @@ else
 endif
 
 dev: lint test run_mongo
-	@echo "AirBreaker is running successfully"
-	sudo ./env/bin/python3 -m uvicorn main:app --reload --host 0.0.0.0 --port 5000 --env-file .env
-	@echo "AirBreaker was stopped successfully"
+	@chafa --symbols braille --fg-only -s 40 images/favicon.png
+	@printf "\033[1;36m AirBreaker is running successfully\033[0m\n"
+	@printf "\033[1;36m backend running on http://0.0.0.0:5000\033[1;36m\n"
+	@printf "\033[1;36m see swagger on http://0.0.0.0:5000/docs\033[1;36m\n"
+	@printf "\033[1;33m frontend will be created in the future\033[1;33m\n"
+
+	@sudo ./env/bin/python3 -m uvicorn main:app --reload --host 0.0.0.0 --port 5000 --env-file .env --log-level warning
+	@printf "\033[1;36m AirBreaker was stopped successfully\033[0m"
 
 test:
 	./env/bin/python3 -m pytest
@@ -32,7 +37,7 @@ lint:
 build: run_mongo
 	@echo "Detected package manager command: $(INSTALL_CMD)"
 	$(INSTALL_CMD) $(PKGS)
-	
+
 	python3 -m venv env
 	./env/bin/pip install --upgrade pip
 	./env/bin/pip install -r requirements.txt
