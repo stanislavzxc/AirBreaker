@@ -46,8 +46,6 @@ async def test_stop_capture_cleans_up_and_injects_none():
     mock_sniffer.running = True
     service._sniffer = mock_sniffer
 
-    # ИСПРАВЛЕНО: Запускаем реальную пустую таску-заглушку. 
-    # Она корректно реагирует на await и cancel() внутри кода сервиса.
     async def dummy_infinite_loop():
         try:
             await asyncio.sleep(10)
@@ -70,14 +68,13 @@ async def test_stop_capture_cleans_up_and_injects_none():
 async def test_stream_results_yields_validated_models():
     service = PmkidService()
 
-    # ИСПРАВЛЕНО: Добавлены обязательные поля client_mac и packet для успешного прохождения валидации Pydantic
     valid_pmkid_packet = {
         "type": "pmkid",
         "data": {
             "bssid": "aa:bb:cc:dd:ee:ff", 
             "pmkid": "0123456789abcdef0123456789abcdef",
             "client_mac": "11:22:33:44:55:66",
-            "packet": "raw_packet_bytes_or_string"  # Подставьте тип данных, который ожидает ваша модель
+            "packet": "raw_packet_bytes_or_string" 
         }
     }
     network_update_packet = {
@@ -87,16 +84,13 @@ async def test_stream_results_yields_validated_models():
 
     await service.queue.put(valid_pmkid_packet)
     await service.queue.put(network_update_packet)
-    await service.queue.put(None)  # Маркер остановки
+    await service.queue.put(None)  
 
-    # Временно подменяем queue.get, чтобы разорвать цикл while True в сервисе при обработке None, 
-    # так как None.get("type") вызывает ошибку
     original_get = service.queue.get
     
     async def mock_get():
         data = await original_get()
         if data is None:
-            # Имитируем прерывание цикла при получении None, чтобы генератор завершился без падения
             raise asyncio.CancelledError()
         return data
 
