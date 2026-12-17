@@ -102,14 +102,14 @@ Then open the API docs at [http://localhost:5000/docs](http://localhost:5000/doc
 - [x] WPA/WPA2 handshake capture
 - [x] Targeted deauthentication attack
 - [x] PMKID extraction from beacon frames
+- [x] unit tests (first priority)
+
 
 ### 🔄 In Progress
-
-- [ ] unit tests (first priority)
-- [ ] Multi-MAC deauthentication
-- [ ] Broadcast deauthentication
 - [ ] PMKID hash capture (without handshake)
 - [ ] Hashcat / John the Ripper integration
+- [ ] Multi-MAC deauthentication
+- [ ] Broadcast deauthentication
 
 ### 📅 Planned
 
