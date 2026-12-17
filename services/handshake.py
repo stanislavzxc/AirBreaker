@@ -3,6 +3,7 @@ import asyncio
 
 from scapy.all import AsyncSniffer, conf
 
+from errors import ServiceException
 from models import HandshakeModel
 from models.enums import DeauthType
 from state import app_state
@@ -22,7 +23,18 @@ class HandshakeService():
         if self._sniffer and self._sniffer.running:
             return 
         network = app_state.current_network
-        deauth = PacketsBuilder(network.bssid, device, ssid=network.ssid)
+        if not network:
+            raise ServiceException(
+                code=500,
+                detail="selected network required"
+            )
+
+        deauth = PacketsBuilder(
+            bssid=network.bssid,
+            device=device, 
+            ssid=network.ssid
+        )
+        
         self.queue = asyncio.Queue()
 
         wifi_packets_clear()
