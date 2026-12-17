@@ -25,7 +25,7 @@ dev: lint test run_mongo
 	@printf "\033[1;36m see swagger on http://0.0.0.0:5000/docs\033[1;36m\n"
 	@printf "\033[1;33m frontend will be created in the future\033[1;33m\n"
 
-	@sudo ./env/bin/python3 -m uvicorn main:app --reload --host 0.0.0.0 --port 5000 --env-file .env --log-level warning
+	@sudo ./env/bin/python3 -m uvicorn main:app --reload --host 0.0.0.0 --port 5000 --env-file .env
 	@printf "\033[1;36m AirBreaker was stopped successfully\033[0m\n"
 
 test:
