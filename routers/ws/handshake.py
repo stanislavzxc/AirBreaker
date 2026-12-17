@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from deps.ws import get_monitor_device_ws
 from models import BaseResponse
+from models.enums import DeauthType
 from services import HandshakeService
 
 handshake_router = APIRouter(prefix="/handshake", tags=["handshake"])
@@ -13,7 +14,7 @@ handshake_service = HandshakeService()
 
 
 @handshake_router.websocket("/ws/start")
-async def capture_handshake(ws: WebSocket, attack_type: str, device: Annotated[str, Depends(get_monitor_device_ws)]) -> None:
+async def capture_handshake(ws: WebSocket, attack_type: DeauthType, device: Annotated[str, Depends(get_monitor_device_ws)]) -> None:
     await ws.accept()
     try:
         await handshake_service.start_capture(device, attack_type)
