@@ -71,7 +71,6 @@ async def test_start_capture_deauth_all(service, mock_deps):
     mock_deps.builder.kill_all_users.assert_awaited_once()
 
 
-@pytest.mark.asyncio
 async def test_start_capture_deauth_many(service, mock_deps):
     await service.start_capture("wlan0mon", DeauthType.MANY)
 
@@ -80,7 +79,6 @@ async def test_start_capture_deauth_many(service, mock_deps):
     mock_deps.builder.kill_many_users.assert_awaited_once_with(mock_deps.network.clients_mac)
 
 
-@pytest.mark.asyncio
 async def test_start_capture_deauth_one(service, mock_deps):
     mock_deps.network.clients_mac = ["11:22:33:44:55:66"]
 
@@ -91,7 +89,6 @@ async def test_start_capture_deauth_one(service, mock_deps):
     mock_deps.builder.kill_one_user.assert_awaited_once_with("11:22:33:44:55:66")
 
 
-@pytest.mark.asyncio
 async def test_stop_capture(service):
     async def dummy_attack():
         await asyncio.sleep(10)
@@ -108,7 +105,6 @@ async def test_stop_capture(service):
     assert service._sniffer is None
 
 
-@pytest.mark.asyncio
 async def test_stream_results(service, mocker):
     mock_model_cls = mocker.patch("services.handshake.HandshakeModel", side_effect=lambda **kwargs: kwargs)
 
