@@ -8,6 +8,5 @@ class DosAttackModel(BaseModel):
     running: bool
     packets_sent: int
     errors: int
-    last_error: str
+    last_error: str | None = None
     ts: int
-
