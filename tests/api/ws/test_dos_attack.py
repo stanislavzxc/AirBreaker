@@ -1,9 +1,13 @@
 import pytest
-from fastapi import FastAPI, WebSocketException, status
+from fastapi import FastAPI, WebSocketDisconnect, WebSocketException, status
 from fastapi.testclient import TestClient
 
 from models import DosAttackModel
-from routers.ws import dos_attack_router, get_monitor_device_ws
+from routers.ws.dos_attack import (
+    dos_attack_router,
+    get_dos_attack_service,
+    get_monitor_device_ws,
+)
 
 
 @pytest.fixture
@@ -23,7 +27,6 @@ def mock_service(mocker):
         )
 
     service.stream_results = mocker.MagicMock(side_effect=fake_stream)
-    mocker.patch("your_router_module.dos_attack_service", service)
     return service
 
 
@@ -32,6 +35,7 @@ def client(mock_service):
     app = FastAPI()
     app.include_router(dos_attack_router)
     app.dependency_overrides[get_monitor_device_ws] = lambda: "wlan0mon"
+    app.dependency_overrides[get_dos_attack_service] = lambda: mock_service
     return TestClient(app)
 
 
@@ -59,11 +63,15 @@ def test_ws_start_rejected_when_device_dependency_fails(mock_service):
         raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION)
 
     app.dependency_overrides[get_monitor_device_ws] = fail_dep
+    app.dependency_overrides[get_dos_attack_service] = lambda: mock_service
     client = TestClient(app)
 
-    with pytest.raises(WebSocketException):
+    with pytest.raises(WebSocketDisconnect) as exc_info:
         with client.websocket_connect("/dos_attack/ws/start"):
             pass
+
+    assert exc_info.value.code == status.WS_1008_POLICY_VIOLATION
+
 
     mock_service.start.assert_not_awaited()
     mock_service.stop.assert_not_awaited()

@@ -1,85 +1,141 @@
+import asyncio
+from types import SimpleNamespace
 import pytest
-from fastapi import FastAPI, WebSocketException, status
-from fastapi.testclient import TestClient
-
-from models import DosAttackModel
-from routers.ws.dos_attack import (
-    dos_attack_router,
-    get_dos_attack_service,
-    get_monitor_device_ws,
-)
-
+from services.dos_attack import DosAttackService
 
 @pytest.fixture
-def mock_service(mocker):
-    service = mocker.MagicMock()
-    service.start = mocker.AsyncMock()
-    service.stop = mocker.AsyncMock()
+def mock_deps(mocker):
+    fake_state = SimpleNamespace(
+        current_card="wlan0mon",
+        current_network=SimpleNamespace(
+            bssid="AA:BB:CC:DD:EE:FF",
+            ssid="TestNet",
+        ),
+    )
+    mocker.patch("services.dos_attack.app_state", fake_state)
 
-    async def fake_stream():
-        yield DosAttackModel(
-            type="dos_status",
-            running=True,
-            packets_sent=10,
-            errors=0,
-            last_error=None,
-            ts=1700000000,
-        )
+    mock_builder_cls = mocker.patch("services.dos_attack.PacketsBuilder")
+    mock_builder_instance = mock_builder_cls.return_value
 
-    service.stream_results = mocker.MagicMock(side_effect=fake_stream)
-    return service
+    async def fake_kill():
+        await asyncio.sleep(0)
 
+    mock_builder_instance.kill_all_users = mocker.AsyncMock(
+        side_effect=fake_kill
+    )
+    return fake_state, mock_builder_cls, mock_builder_instance
 
-@pytest.fixture
-def client(mock_service):
-    app = FastAPI()
-    app.include_router(dos_attack_router)
-    app.dependency_overrides[get_monitor_device_ws] = lambda: "wlan0mon"
-    app.dependency_overrides[get_dos_attack_service] = lambda: mock_service
-    return TestClient(app)
+def test_init_reads_app_state(mock_deps):
+    _, mock_builder_cls, _ = mock_deps
 
+    service = DosAttackService()
 
-def test_ws_start_streams_data_and_stops_on_disconnect(client, mock_service):
-    with client.websocket_connect("/dos_attack/ws/start") as ws:
-        data = ws.receive_json()
-        assert data == {
-            "type": "dos_status",
-            "running": True,
-            "packets_sent": 10,
-            "errors": 0,
-            "last_error": None,
-            "ts": 1700000000,
-        }
+    assert service.device == "wlan0mon"
+    assert service.bssid == "AA:BB:CC:DD:EE:FF"
+    assert service.ssid == "TestNet"
+    assert service.is_running is False
+    assert service.packets_sent == 0
+    assert service.errors == 0
+    assert service.last_error is None
+    mock_builder_cls.assert_called_once_with(
+        device="wlan0mon",
+        bssid="AA:BB:CC:DD:EE:FF",
+        ssid="TestNet",
+    )
 
-    mock_service.start.assert_awaited_once()
-    mock_service.stop.assert_awaited_once()
+async def test_start_and_stop_lifecycle(mock_deps):
+    _, _, mock_pkt = mock_deps
+    service = DosAttackService()
 
+    await service.start()
+    assert service.is_running is True
 
-def test_ws_start_rejected_when_device_dependency_fails(mock_service):
-    app = FastAPI()
-    app.include_router(dos_attack_router)
+    await asyncio.sleep(0.01)
+    assert mock_pkt.kill_all_users.await_count >= 1
+    assert service.packets_sent >= 1
+    assert service.errors == 0
+    assert service.last_error is None
 
-    def fail_dep():
-        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION)
+    await service.stop()
+    assert service.is_running is False
+    assert service._task is None
 
-    app.dependency_overrides[get_monitor_device_ws] = fail_dep
-    app.dependency_overrides[get_dos_attack_service] = lambda: mock_service
-    client = TestClient(app)
+async def test_start_is_idempotent(mock_deps):
+    service = DosAttackService()
 
-    with pytest.raises(WebSocketException):
-        with client.websocket_connect("/dos_attack/ws/start"):
-            pass
+    await service.start()
+    first_task = service._task
 
-    mock_service.start.assert_not_awaited()
-    mock_service.stop.assert_not_awaited()
+    await service.start()
+    assert service._task is first_task
 
+    await service.stop()
 
-def test_post_stop_stops_service(client, mock_service):
-    response = client.post("/dos_attack/stop")
+async def test_restart_resets_counters(mock_deps):
+    _, _, mock_pkt = mock_deps
+    service = DosAttackService()
 
-    assert response.status_code == 200
-    assert response.json() == {
-        "success": True,
-        "message": "dos attack was stopped",
-    }
-    mock_service.stop.assert_awaited_once()
+    await service.start()
+    await asyncio.sleep(0.01)
+    await service.stop()
+
+    assert service.packets_sent > 0
+
+    service.errors = 3
+    service.last_error = "prev error"
+
+    async def single_kill():
+        await asyncio.sleep(0.05)
+
+    mock_pkt.kill_all_users.side_effect = single_kill
+
+    await service.start()
+    assert service.packets_sent == 0
+    assert service.errors == 0
+    assert service.last_error is None
+    await service.stop()
+
+async def test_stop_when_not_started(mock_deps):
+    service = DosAttackService()
+
+    await service.stop()
+    assert service.is_running is False
+
+async def test_loop_handles_exceptions(mock_deps):
+    _, _, mock_pkt = mock_deps
+
+    async def fail_kill():
+        await asyncio.sleep(0)
+        raise RuntimeError("tx failed")
+
+    mock_pkt.kill_all_users.side_effect = fail_kill
+    service = DosAttackService()
+
+    await service.start()
+    await asyncio.sleep(0.01)
+    await service.stop()
+
+    assert service.packets_sent == 0
+    assert service.errors >= 1
+    assert service.last_error == "tx failed"
+
+async def test_stream_results_yields_model(mock_deps, mocker):
+    mocker.patch("services.dos_attack.time.time", return_value=1234.9)
+    service = DosAttackService()
+    service.packets_sent = 5
+    service.errors = 1
+    service.last_error = "err"
+
+    gen = service.stream_results(interval=0.001)
+    first = await anext(gen)
+    second = await anext(gen)
+    await gen.aclose()
+
+    assert first.type == "dos_status"
+    assert first.running is False
+    assert first.packets_sent == 5
+    assert first.errors == 1
+    assert first.last_error == "err"
+    assert first.ts == 1234
+    assert isinstance(first.ts, int)
+    assert second.type == "dos_status"
