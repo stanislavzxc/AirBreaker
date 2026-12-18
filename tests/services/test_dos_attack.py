@@ -1,7 +1,10 @@
 import asyncio
 from types import SimpleNamespace
+
 import pytest
+
 from services.dos_attack import DosAttackService
+
 
 @pytest.fixture
 def mock_deps(mocker):
