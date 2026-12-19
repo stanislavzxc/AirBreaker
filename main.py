@@ -14,6 +14,7 @@ from errors import CommandException, NetworkCardNotFoundError, ServiceException
 from models.errors import CommandErrorResponse, ServiceErrorResponse
 from routers import (
     current_network_router,
+    dos_attack_router,
     handshake_router,
     monitor_router,
     network_card_router,
@@ -65,7 +66,9 @@ app.mount("/images", StaticFiles(directory="images"), name="images")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"]
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"]
 )
 
 swagger_router = APIRouter()
@@ -79,6 +82,7 @@ app.include_router(scanning_router)
 app.include_router(current_network_router)
 app.include_router(handshake_router)
 app.include_router(pmkid_router)
+app.include_router(dos_attack_router)
 
 @app.get('/')
 def index():
