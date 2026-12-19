@@ -33,15 +33,7 @@ This project and everyone participating in it is governed by our Code of Conduct
 git clone https://github.com/stanislavzxc/AirBreaker.git
 cd AirBreaker
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-<!-- pip install -r requirements-dev.txt  # For testing -->
-
-# Run
-python  sudo uvicorn main:app --host 0.0.0.0 --port 5000 --reload
-
-#pytest now is innactive. Add in future
+# install all dependies
+make build
+# run dev mode
+make build
