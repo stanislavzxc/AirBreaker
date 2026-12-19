@@ -3,8 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from deps.ws import get_monitor_device_ws
-from services import DosAttackService
 from models import BaseResponse
+from services import DosAttackService
 
 dos_attack_router = APIRouter(prefix="/dos_attack", tags=["dos"])
 
