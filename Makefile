@@ -18,7 +18,7 @@ else
     PKGS = python3 python3-venv libpcap-dev tcpdump
 endif
 
-dev: lint test run_mongo
+dev: run_mongo
 	@chafa --symbols braille --fg-only -s 40 images/favicon.png
 	@printf "\033[1;36m AirBreaker is running successfully\033[0m\n"
 	@printf "\033[1;36m backend running on http://0.0.0.0:5000\033[1;36m\n"
